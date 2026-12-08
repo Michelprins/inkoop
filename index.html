@@ -2186,6 +2186,9 @@ function syncOnlineDatums(force){
   return pcAutoLink().then(function(linked){ return pcSyncCore(force, linked); });
 }
 function pcSyncCore(force, linked){
+  // Publicatiedatum al bekend uit de Autotelex-summary? Dan die gebruiken als online-datum.
+  var kopie = cars.filter(function(c){ return c.status!=='verkocht' && !c.online_datum && c.eerste_online; });
+  kopie.forEach(function(c){ pcSaveOnline(c, c.eerste_online); });
   var cand = cars.filter(function(c){ return c.ads_stock_id && c.status!=='verkocht' && !c.online_datum; });
   if(!cand.length){ try{ localStorage.setItem('bourg_pc_sync', String(Date.now())); }catch(e){} if(linked){ render(); pcUpdateBadge(); } if(force) showToast((linked?linked+' gekoppeld aan Autotelex · ':'')+'geen auto\'s die wachten op online-datum'); return Promise.resolve(0); }
   if(force) showToast('Autotelex checken voor '+cand.length+' auto\'s...');
@@ -2612,6 +2615,7 @@ function dbSyncAtx(force){
         if(sold && sold!==c.verkocht_datum) upd.verkocht_datum=sold;
         if(!sold && c.status==='verkocht') miss[c.id]=vandaag;
         if(pub && pub!==c.eerste_online) upd.eerste_online=pub;
+        if(pub && !c.online_datum){ upd.online_datum=pub; upd.online_bron='autotelex'; }
         if(bin && bin!==c.binnen_datum) upd.binnen_datum=bin;
         if(!Object.keys(upd).length) return;
         return apiFetch('PATCH','autos?id=eq.'+c.id,upd).then(function(){ for(var k in upd) c[k]=upd[k]; n++; if(n%20===0) renderDash(); })
